@@ -1,0 +1,16 @@
+{"question": "allocateLoadBalancerNodePorts", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/services-networking/service/#load-balancer-nodeport-allocation"]}
+{"question": "loadBalancerClass field", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/services-networking/service/#load-balancer-class"]}
+{"question": "what is .status.loadBalancer.ingress.ipMode", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/services-networking/service/#load-balancer-ip-mode"]}
+{"question": "kubernetes.io/dockerconfigjson", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/configuration/secret/#docker-config-secrets"]}
+{"question": "bootstrap.kubernetes.io/token", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/configuration/secret/#bootstrap-token-secrets"]}
+{"question": "revisionHistoryLimit", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#revision-history-limit"]}
+{"question": "observedGeneration on a pod", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/workloads/pods/#pod-generation"]}
+{"question": "spec.os.name", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/workloads/pods/#pod-os"]}
+{"question": "failureThreshold meaning", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/workloads/pods/probes/#configure-probes"]}
+{"question": "trafficDistribution PreferSameZone", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/services-networking/service/#traffic-distribution"]}
+{"question": "appProtocol kubernetes.io/h2c", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/services-networking/service/#application-protocol"]}
+{"question": "ssh-privatekey", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/configuration/secret/#ssh-authentication-secrets"]}
+{"question": "ProgressDeadlineExceeded reason", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#failed-deployment"]}
+{"question": "externalIPs", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/services-networking/service/#external-ips"]}
+{"question": "nodePortAddresses kube-proxy", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/services-networking/service/#service-nodeport-custom-listen-address"]}
+{"question": "maxUnavailable", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#max-unavailable"]}

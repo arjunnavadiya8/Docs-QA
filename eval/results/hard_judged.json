@@ -1,0 +1,91 @@
+[
+  {
+    "question": "wat is defualt maxSurg valeu",
+    "answer": "The default value for `.spec.strategy.rollingUpdate.maxSurge` is 25%.",
+    "faithfulness": 1.0,
+    "faithfulness_problems": [],
+    "relevancy": 1.0,
+    "relevancy_problems": []
+  },
+  {
+    "question": "deploymnt stuck, how to go bak to old verison",
+    "answer": "To roll back a Deployment from the current version to the previous version, run:\n\n```shell\nkubectl rollout undo deployment/nginx-deployment\n```\n\nAlternatively, you can roll back to a specific revision by using the `--to-revision` flag:\n\n```shell\nkubectl rollout undo deployment/nginx-deployment --to-revision=2\n```\n\nWhen you roll back, only the Deployment's Pod template part (`.spec.template`) is rolled back to the stable revision.",
+    "faithfulness": 1.0,
+    "faithfulness_problems": [],
+    "relevancy": 1.0,
+    "relevancy_problems": []
+  },
+  {
+    "question": "secrt size limt??",
+    "answer": "Individual Secrets are limited to 1MiB in size. This limit exists to discourage the creation of very large Secrets that could exhaust the memory of the API server and kubelet.",
+    "faithfulness": 1.0,
+    "faithfulness_problems": [],
+    "relevancy": 1.0,
+    "relevancy_problems": []
+  },
+  {
+    "question": "pod keeps getting traffic before its ready",
+    "answer": "To ensure a pod does not receive traffic before it is ready, you can specify a readiness probe in the pod spec. The existence of a readiness probe means that the Pod will start without receiving any traffic and will only begin receiving traffic after the probe starts succeeding.\n\nReadiness probes are configured similarly to liveness probes, using the `readinessProbe` field instead. For example:\n\n```yaml\nreadinessProbe:\n  exec:\n    command:\n    - /bin/cat\n    - /tmp/healthy\n  initialDelaySeconds: 5\n  periodSeconds: 5\n```\n\nIf the readiness probe returns a failed state, the EndpointSlice controller removes the Pod's IP address from the EndpointSlices of all matching Services. Readiness probes run on the container during its whole lifecycle and can be used to wait for time-consuming initial tasks or to let a container take itself down for maintenance.",
+    "faithfulness": 1.0,
+    "faithfulness_problems": [],
+    "relevancy": 0.89,
+    "relevancy_problems": [
+      "no reason given"
+    ]
+  },
+  {
+    "question": "Should I use a ConfigMap or a Secret for an API token, and why?",
+    "answer": "You should use a Secret rather than a ConfigMap for an API token. A Secret is an object intended to hold a small amount of sensitive data such as a token, password, or key. ConfigMaps are used to store non-confidential data and do not provide secrecy or encryption.",
+    "faithfulness": 1.0,
+    "faithfulness_problems": [],
+    "relevancy": 1.0,
+    "relevancy_problems": []
+  },
+  {
+    "question": "What is the difference between liveness and readiness probes?",
+    "answer": "Liveness probes determine when to restart a container, helping to recover from unrecoverable application failures such as a deadlock where the application is running but unable to make progress. If a container fails its liveness probe too many times, the kubelet restarts it.\n\nReadiness probes determine when a container is ready to accept traffic. They are used to ensure that a Pod only receives traffic when it is fully ready, such as after loading large data or configuration files, or when recovering from temporary faults or overloads. If a readiness probe fails, the EndpointSlice controller removes the Pod's IP address from the EndpointSlices of all matching Services so that it does not receive traffic through Kubernetes Services.",
+    "faithfulness": 0.83,
+    "faithfulness_problems": [
+      "The context states that a 'startup probe' is suitable for containers that need to load large data or configuration files during startup, not a readiness probe. While readiness probes handle temporary faults, the specific use case of loading large data is attributed to startup probes in the provided text."
+    ],
+    "relevancy": 1.0,
+    "relevancy_problems": []
+  },
+  {
+    "question": "ClusterIP vs NodePort: which one can be reached from outside the cluster?",
+    "answer": "A NodePort Service can be reached from outside the cluster, whereas a ClusterIP Service is only reachable from within the cluster.\n\n- **ClusterIP**: Exposes the Service on a cluster-internal IP, making it reachable only from within the cluster. It serves as the default type when none is specified.\n- **NodePort**: Exposes the Service on each node's IP at a static port. You can contact a NodePort Service from outside the cluster by connecting to any node using the appropriate protocol and assigned port.",
+    "faithfulness": 1.0,
+    "faithfulness_problems": [],
+    "relevancy": 0.86,
+    "relevancy_problems": [
+      "no reason given"
+    ]
+  },
+  {
+    "question": "Deployment, StatefulSet or DaemonSet for a log collector on each node?",
+    "answer": "You should use a **DaemonSet** for a log collector that runs on each node.\n\nA DaemonSet defines Pods that provide facilities local to specific nodes. When you add a matching node to your cluster, the control plane schedules a Pod for that DaemonSet onto the new node. A DaemonSet can be used to run node-level services or facilities that help you manage the node across every node in your cluster or a subset of nodes.",
+    "faithfulness": 1.0,
+    "faithfulness_problems": [],
+    "relevancy": 1.0,
+    "relevancy_problems": []
+  },
+  {
+    "question": "How large can a ConfigMap and a Secret each be?",
+    "answer": "Both ConfigMaps and individual Secrets are limited to a maximum size of 1 MiB. \n\n* **ConfigMaps:** A ConfigMap is not designed to hold large chunks of data, and the data stored in it cannot exceed 1 MiB. If you need to store settings larger than this limit, you should consider mounting a volume or using a separate database or file service.\n* **Secrets:** Individual Secrets are limited to 1 MiB in size to discourage the creation of very large Secrets that could exhaust the API server and kubelet memory.",
+    "faithfulness": 1.0,
+    "faithfulness_problems": [],
+    "relevancy": 1.0,
+    "relevancy_problems": []
+  },
+  {
+    "question": "Can both ConfigMaps and Secrets be made immutable, and can I undo it?",
+    "answer": "Yes, both ConfigMaps and Secrets can be made immutable by setting the `immutable` field to `true`. For example:\n\n```yaml\napiVersion: v1\nkind: ConfigMap\nmetadata:\n  ...\ndata:\n  ...\nimmutable: true\n```\n\nOnce a ConfigMap or Secret is marked as immutable, it is not possible to revert this change nor to mutate the contents of the data fields. You can only delete and recreate the object. Because existing Pods maintain a mount point to the deleted object, it is recommended to recreate those pods.",
+    "faithfulness": 1.0,
+    "faithfulness_problems": [],
+    "relevancy": 0.67,
+    "relevancy_problems": [
+      "no reason given",
+      "no reason given"
+    ]
+  }
+]

@@ -1,0 +1,36 @@
+{"question": "What is the maximum size of a Secret?", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/configuration/secret/#restriction-data-size"], "answer_has": ["1 ?MiB|1MiB"]}
+{"question": "What does minReadySeconds do?", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#min-ready-seconds"], "answer_has": ["available"]}
+{"question": "Can maxSurge and maxUnavailable both be 0?", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#max-surge", "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#max-unavailable"], "answer_has": ["cannot|no"]}
+{"question": "How do I see previous revisions of my Deployment?", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#checking-rollout-history-of-a-deployment"], "answer_has": ["rollout history"]}
+{"question": "My app takes two minutes to boot and keeps getting restarted. What should I add?", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/workloads/pods/probes/#startup-probe", "https://kubernetes.io/docs/concepts/workloads/pods/probes/#when-should-you-use-a-startup-probe", "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#define-startup-probes"], "answer_has": ["startup"]}
+{"question": "How do two containers in the same Pod talk to each other?", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/workloads/pods/#pod-networking", "https://kubernetes.io/docs/concepts/services-networking/#the-kubernetes-network-model"], "answer_has": ["localhost"]}
+{"question": "Can I create a Service with no selector?", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/services-networking/service/#services-without-selectors"], "answer_has": ["EndpointSlice"]}
+{"question": "Do I need to name ports when a Service has more than one?", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/services-networking/service/#multi-port-services"], "answer_has": ["name"]}
+{"question": "How do I read a Secret value from an environment variable?", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/configuration/secret/#using-secrets-as-environment-variables"], "answer_has": ["env"]}
+{"question": "Will environment variables update when I edit the ConfigMap they came from?", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically"], "answer_has": ["restart"]}
+{"question": "Which keys must a basic auth Secret contain?", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/configuration/secret/#basic-authentication-secret"], "answer_has": ["username", "password"]}
+{"question": "What field name holds the key in an SSH Secret?", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/configuration/secret/#ssh-authentication-secrets"], "answer_has": ["ssh-privatekey"]}
+{"question": "What DNS name can a Pod in another namespace use to reach my Service?", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/services-networking/service/#dns"], "answer_has": ["my-service.my-ns"]}
+{"question": "What is the pod-template-hash label for?", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#pod-template-hash-label"], "answer_has": ["overlap"]}
+{"question": "How do I do a canary release?", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#canary-deployments"], "answer_has": ["multiple Deployments"]}
+{"question": "Can I change the label selector of an existing Deployment?", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#label-selector-updates", "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#selector"], "answer_has": ["immutable"]}
+{"question": "If I edit a Pod template, do running Pods change?", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/workloads/pods/#pod-templates", "https://kubernetes.io/docs/concepts/workloads/pods/#pod-update-and-replacement"], "answer_has": ["replace|new Pods"]}
+{"question": "What is the default probe timeout?", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/workloads/pods/probes/#configure-probes"], "answer_has": ["1 second"]}
+{"question": "Which HTTP status codes count as a passing probe?", "in_scope": true, "expected": ["https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#define-a-liveness-http-request", "https://kubernetes.io/docs/concepts/workloads/pods/probes/#check-mechanisms"], "answer_has": ["200", "400"]}
+{"question": "How do I create a LoadBalancer Service without node ports?", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/services-networking/service/#load-balancer-nodeport-allocation"], "answer_has": ["allocateLoadBalancerNodePorts"]}
+{"question": "Can Pods on different nodes reach each other without NAT?", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/services-networking/#the-kubernetes-network-model"], "answer_has": ["NAT|directly"]}
+{"question": "How do I run one copy of a Pod on every node?", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/workloads/", "https://kubernetes.io/docs/concepts/workloads/controllers/", "https://kubernetes.io/docs/concepts/workloads/pods/#workload-resources-for-managing-pods"], "answer_has": ["DaemonSet"]}
+{"question": "What happens if a Pod refers to a Secret that doesn't exist?", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/configuration/secret/#restriction-secret-must-exist"], "answer_has": ["optional|not start"]}
+{"question": "Is storing a password in a ConfigMap safe?", "in_scope": true, "expected": ["https://kubernetes.io/docs/concepts/configuration/configmap/"], "answer_has": ["Secret"]}
+{"question": "How do I configure an HTTPRoute with the Gateway API?", "in_scope": false}
+{"question": "How do I write a PodDisruptionBudget with minAvailable?", "in_scope": false}
+{"question": "What is the default backoffLimit of a Job?", "in_scope": false}
+{"question": "How do I safely drain a node for maintenance?", "in_scope": false}
+{"question": "How do I change the HorizontalPodAutoscaler stabilization window?", "in_scope": false}
+{"question": "How do I back up etcd?", "in_scope": false}
+{"question": "What is the capital of Australia?", "in_scope": false}
+{"question": "How much does Amazon EKS cost per month?", "in_scope": false}
+{"question": "What does the Retain reclaim policy do to a PersistentVolume?", "in_scope": false}
+{"question": "How do I install Istio?", "in_scope": false}
+{"question": "How do I roll back a DaemonSet?", "in_scope": false}
+{"question": "How do I set up a stub domain in CoreDNS?", "in_scope": false}

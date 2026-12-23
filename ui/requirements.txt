@@ -1,0 +1,2 @@
+httpx==0.29.0
+streamlit==1.69.0

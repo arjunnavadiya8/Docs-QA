@@ -1,0 +1,75 @@
+[
+  {
+    "question": "What is the maximum size of a Secret?",
+    "answer": "Individual Secrets are limited to 1MiB in size. This limit is designed to discourage the creation of very large Secrets that could potentially exhaust the memory of the API server and kubelet.",
+    "faithfulness": 1.0,
+    "faithfulness_problems": [],
+    "relevancy": 1.0,
+    "relevancy_problems": []
+  },
+  {
+    "question": "What does minReadySeconds do?",
+    "answer": "`.spec.minReadySeconds` is an optional field that specifies the minimum number of seconds for which a newly created Pod should be ready without any of its containers crashing, in order for it to be considered available. \n\nThis field defaults to 0, which means the Pod will be considered available as soon as it is ready.",
+    "faithfulness": 1.0,
+    "faithfulness_problems": [],
+    "relevancy": 1.0,
+    "relevancy_problems": []
+  },
+  {
+    "question": "Can maxSurge and maxUnavailable both be 0?",
+    "answer": "No, `maxSurge` and `maxUnavailable` cannot both be 0. The documentation states that the value of `.spec.strategy.rollingUpdate.maxUnavailable` cannot be 0 if `.spec.strategy.rollingUpdate.maxSurge` is 0, and similarly, the value of `maxSurge` cannot be 0 if `maxUnavailable` is 0.",
+    "faithfulness": 1.0,
+    "faithfulness_problems": [],
+    "relevancy": 1.0,
+    "relevancy_problems": []
+  },
+  {
+    "question": "How do I see previous revisions of my Deployment?",
+    "answer": "To check the revisions of a Deployment, use the `kubectl rollout history` command:\n\n```shell\nkubectl rollout history deployment/nginx-deployment\n```\n\nTo see the specific details of a particular revision, include the `--revision` flag:\n\n```shell\nkubectl rollout history deployment/nginx-deployment --revision=2\n```",
+    "faithfulness": 1.0,
+    "faithfulness_problems": [],
+    "relevancy": 1.0,
+    "relevancy_problems": []
+  },
+  {
+    "question": "My app takes two minutes to boot and keeps getting restarted. What should I add?",
+    "answer": "To prevent a slow-starting application from being repeatedly killed and restarted, you should set up a startup probe. Startup probes are useful for containers that take a long time to come into service, allowing you to configure a check with enough time to cover the worst-case startup time without compromising fast liveness checks.\n\nSet up a startup probe with the same command, HTTP, or TCP check as your liveness probe. Configure its `failureThreshold` and `periodSeconds` so that their product gives your application enough time to finish initializing (for example, a duration long enough to cover your two-minute boot time). Kubernetes will not execute liveness or readiness probes until the startup probe succeeds.\n\nHere is an example configuration showing how to add a startup probe alongside a liveness probe:\n\n```yaml\nports:\n- name: liveness-port\n  containerPort: 8080\n\nlivenessProbe:\n  httpGet:\n    path: /healthz\n    port: liveness-port\n  failureThreshold: 1\n  periodSeconds: 10\n\nstartupProbe:\n  httpGet:\n    path: /healthz\n    port: liveness-port\n  failureThreshold: 30\n  periodSeconds: 10\n```\n\nOnce the startup probe succeeds once, the liveness probe takes over. If the startup probe never succeeds, the container is killed after the allotted time and is subject to the pod's `restartPolicy`.",
+    "faithfulness": 1.0,
+    "faithfulness_problems": [],
+    "relevancy": 1.0,
+    "relevancy_problems": []
+  },
+  {
+    "question": "How do two containers in the same Pod talk to each other?",
+    "answer": "Containers in the same Pod share the network namespace, including the IP address and network ports. Because of this, they can communicate with one another using `localhost`. Additionally, containers within a Pod can communicate with each other using standard inter-process communications like SystemV semaphores or POSIX shared memory.",
+    "faithfulness": 1.0,
+    "faithfulness_problems": [],
+    "relevancy": 1.0,
+    "relevancy_problems": []
+  },
+  {
+    "question": "Can I create a Service with no selector?",
+    "answer": "Yes, you can define a Service without specifying a selector to match Pods. When a Service has no selector, the corresponding EndpointSlice objects are not created automatically, so you can manually map the Service to the network address and port where it is running by adding an EndpointSlice object.\n\nFor example, you can define a Service without a selector like this:\n\n```yaml\napiVersion: v1\nkind: Service\nmetadata:\n  name: my-service\nspec:\n  ports:\n    - name: http\n      protocol: TCP\n      port: 80\n      targetPort: 9376\n```\n\nAccessing a Service without a selector works the same as if it had a selector, routing traffic to the endpoints defined in the EndpointSlice manifest. However, the Kubernetes API server does not allow proxying to endpoints that are not mapped to pods, so actions like `kubectl port-forward service/<service-name> forwardedPort:servicePort` will fail for selectors-free services.",
+    "faithfulness": 1.0,
+    "faithfulness_problems": [],
+    "relevancy": 1.0,
+    "relevancy_problems": []
+  },
+  {
+    "question": "Do I need to name ports when a Service has more than one?",
+    "answer": "Yes, when using multiple ports for a Service, you must give all of your ports names so that these are unambiguous. As with Kubernetes names in general, names for ports must only contain lowercase alphanumeric characters and `-`, and must start and end with an alphanumeric character. For example, names like `123-abc` and `web` are valid, while `123_abc` and `-web` are not.\n\n```yaml\napiVersion: v1\nkind: Service\nmetadata:\n  name: my-service\nspec:\n  selector:\n    app.kubernetes.io/name: MyApp\n  ports:\n    - name: http\n      protocol: TCP\n      port: 80\n      targetPort: 9376\n    - name: https\n      protocol: TCP\n      port: 443\n      targetPort: 9377\n```",
+    "faithfulness": 1.0,
+    "faithfulness_problems": [],
+    "relevancy": 0.47,
+    "relevancy_problems": [
+      "no reason given",
+      "no reason given",
+      "no reason given",
+      "no reason given",
+      "no reason given",
+      "no reason given",
+      "no reason given",
+      "no reason given"
+    ]
+  }
+]
