@@ -227,6 +227,6 @@ times. Combined with keyword search it was 35, and keywords didn't help even wit
 
 ## AI tools used
 
-This project was built with [Claude Code](https://claude.com/claude-code) (Claude Opus 5.6). It wrote most of the
+This project was built with Claude (Opus 5.6). It wrote most of the
 code, tests, evaluation questions and documentation, working step by step under the author's direction.
 Gemini and Groq models are used by the service itself, as described above.
