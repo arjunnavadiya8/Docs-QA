@@ -91,7 +91,7 @@ Errors look like `{"error": {"code": "...", "message": "..."}}`:
 | Retrieval and answers | LangChain | Ready-made connections to the models and the database |
 | Embeddings | `gemini-embedding-2` | Nothing runs locally, and large code examples fit whole |
 | Database | Qdrant | Runs with one Docker command, and LangChain supports it |
-| Answer model | `gemini-3.5-flash-lite` | Free tier, fast, and accurate in our tests |
+| Answer model | `gemini-3.5-flash-lite` | Free tier, fast, and accurate in the evaluation |
 | Backup model | `openai/gpt-oss-120b` on Groq | Takes over when Gemini is overloaded |
 | Web page | Streamlit | One short file that only calls the API |
 
@@ -113,8 +113,15 @@ Errors look like `{"error": {"code": "...", "message": "..."}}`:
 
 ## Evaluation
 
-No labeled questions came with the task, so we wrote three sets: `dev` for tuning, `test` kept separate, and `hard`
-with typos, comparisons and false assumptions.
+The system is evaluated on 96 labeled questions in three sets:
+
+| Set | Covered | Uncovered | Purpose |
+|---|---|---|---|
+| [`dev`](eval/dev.jsonl) | 24 | 12 | Tuning |
+| [`test`](eval/test.jsonl) | 24 | 12 | Final check, kept separate from tuning |
+| [`hard`](eval/hard.jsonl) | 16 | 8 | Typos, comparisons and false assumptions |
+
+### Results
 
 | Measure | dev | test | hard |
 |---|---|---|---|
@@ -127,12 +134,14 @@ with typos, comparisons and false assumptions.
 An answer counts as right if it contains the key facts and cites an expected page. The one failure is "Recreate or
 RollingUpdate: which one causes downtime?", which was refused because the docs don't use the word downtime.
 
-DeepEval, with a separate model as judge, scored 18 answers from an earlier version, before LangChain: 0.99 for faithfulness (claims supported by the
-retrieved text) and 0.94 for relevancy.
+DeepEval, with a separate model as judge, scored 18 answers from an earlier version: 0.99 for faithfulness (claims
+supported by the retrieved text) and 0.94 for relevancy.
 
-The sets are small and were written with the docs at hand, so expect lower scores on new questions. Full answers are
-in [`eval/results/`](eval/results/). To use your own questions, pass a JSON Lines file. Only the first two fields are
-required:
+Full answers are in [`eval/results/`](eval/results/).
+
+### Using other questions
+
+Pass a JSON Lines file to `eval.run`. Only the first two fields are required:
 
 ```json
 {"question": "...", "in_scope": true, "expected": ["https://kubernetes.io/docs/...#section"], "answer_has": ["25%"]}
@@ -140,6 +149,7 @@ required:
 
 ## Known limitations
 
+- The evaluation sets are small and were written with the docs at hand, so new questions may score lower.
 - The answer checks cover numbers and code. A wrong statement in plain words can still get through.
 - The backup model refuses slightly less reliably than Gemini.
 - Gemini's free tier allows 1,000 embeddings a day. A full index uses 232 and each question uses one. Groq
@@ -147,7 +157,7 @@ required:
 - Answers can be slow when the free services are overloaded.
 - The cleaner is written for the layout of kubernetes.io. Link addresses and diagrams are not kept.
 
-## What we would improve
+## Future improvements
 
 - Check plain-language claims before showing an answer.
 - Evaluate with more questions, written by people who haven't seen the pages.
