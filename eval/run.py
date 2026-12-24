@@ -5,7 +5,7 @@ Input is JSON Lines (or a JSON list), one question per item:
 Only "question" and "in_scope" are required. "expected" lists acceptable sources, with or without
 a section. "answer_has" lists patterns that a correct answer contains.
 
-Search is measured directly. Answers go through the running API, as a user's would.
+Everything goes through the running API, which also returns the text it retrieved.
 """
 
 import argparse
@@ -21,9 +21,7 @@ from statistics import median
 import httpx
 
 from app.config import ROOT, settings
-from app.gemini import ModelError, embed_queries
 from app.scraper import normalize_url
-from app.store import Store, StoreError
 
 DEPTHS = (1, 3, settings.context_chunks)
 WORKERS = 3
@@ -52,12 +50,11 @@ def load_questions(path: Path) -> list[dict]:
 
 
 def matches(hit: dict, expected: str, section: bool) -> bool:
-    """Does a search hit come from the expected page (or exact section)?"""
-    if normalize_url(expected) not in [hit["url"], *hit["aliases"]]:
+    """Does a retrieved chunk come from the expected page (or exact section)?"""
+    page, _, anchor = hit["url"].partition("#")
+    if normalize_url(expected) not in [page, *hit["aliases"]]:
         return False
-    if not section:
-        return True
-    return expected.partition("#")[2] == hit["source_url"].partition("#")[2]
+    return not section or anchor == expected.partition("#")[2]
 
 
 def rank_of(hits: list[dict], expected: list[str], section: bool) -> int | None:
@@ -65,32 +62,6 @@ def rank_of(hits: list[dict], expected: list[str], section: bool) -> int | None:
         if any(matches(hit, url, section) for url in expected):
             return rank
     return None
-
-
-def question_vectors(questions: list[str]) -> list[list[float]]:
-    """Embed questions, keeping the results on disk to save the daily quota."""
-    file = settings.data_dir / "question_vectors.json"
-    saved = json.loads(file.read_text(encoding="utf-8")) if file.exists() else {}
-    prefix = f"{settings.embedding_model}/{settings.embedding_dimensions}/"
-    new = [q for q in dict.fromkeys(questions) if prefix + q not in saved]
-    if new:
-        vectors = embed_queries(new, attempts=6, max_wait=65)
-        saved.update({prefix + q: vector for q, vector in zip(new, vectors, strict=True)})
-        file.parent.mkdir(exist_ok=True)
-        file.write_text(json.dumps(saved), encoding="utf-8")
-    return [saved[prefix + q] for q in questions]
-
-
-def measure_search(questions: list[dict]) -> dict[str, list[int | None]]:
-    """Rank of the first hit from an expected page, and from an expected section."""
-    vectors = question_vectors([q["question"] for q in questions])
-    store = Store()
-    ranks: dict[str, list[int | None]] = {"page": [], "section": []}
-    for question, vector in zip(questions, vectors, strict=True):
-        hits = store.search(vector, max(DEPTHS))
-        for level, found in ranks.items():
-            found.append(rank_of(hits, question["expected"], section=level == "section"))
-    return ranks
 
 
 def ask(api: str, question: str) -> dict:
@@ -130,8 +101,9 @@ def grade(question: dict, reply: dict) -> str | None:
     ]
     if missing:
         return f"answer lacks: {missing}"
-    pages = {normalize_url(source["url"]) for source in reply["sources"]}
-    if question["expected"] and not pages & set(question["pages"]):
+    cited = {source["url"] for source in reply["sources"]}
+    hits = [hit for hit in reply["context"] if hit["url"] in cited]
+    if question["expected"] and not rank_of(hits, question["expected"], section=False):
         return "cites a different page"
     return None
 
@@ -145,38 +117,10 @@ def main() -> int:
     parser.add_argument("file", nargs="?", type=Path, default=ROOT / "eval" / "dev.jsonl")
     parser.add_argument("--api", default="http://127.0.0.1:8000")
     parser.add_argument("--resume", action="store_true", help="reuse answers from the last run")
-    parser.add_argument("--search-only", action="store_true", help="skip the answers")
     args = parser.parse_args()
 
     questions = load_questions(args.file)
-    findable = [q for q in questions if q["in_scope"] and q["expected"]]
     failures = []
-
-    try:
-        search = measure_search(findable) if findable else {}
-        aliases = {
-            alias: chunk["url"] for chunk in Store().payloads().values() for alias in chunk["aliases"]
-        }
-    except (StoreError, ModelError) as exc:
-        print(f"Cannot measure search: {exc}", file=sys.stderr)
-        return 1
-    print(f"{args.file.name}: {len(questions)} questions\n\nSEARCH ({len(findable)} questions)")
-    for level, found in search.items():
-        hits = "  ".join(
-            f"top {k}: {percent(sum(r is not None and r <= k for r in found), len(found))}"
-            for k in DEPTHS
-        )
-        mrr = sum(1 / r for r in found if r) / len(found)
-        print(f"  right {level:8} {hits}  MRR {mrr:.2f}")
-    for index, question in enumerate(findable):
-        if search["section"][index] is None:
-            page = search["page"][index]
-            where = f"right page at rank {page}" if page else "right page not found either"
-            failures.append((question["question"], f"search missed the section ({where})"))
-    if args.search_only:
-        show(failures)
-        return 0
-
     saved = ROOT / "eval" / "results" / f"{args.file.stem}.json"
     replies = {}
     if args.resume and saved.exists():
@@ -192,21 +136,25 @@ def main() -> int:
 
     records = []
     for question in questions:
-        pages = [normalize_url(url) for url in question["expected"]]
-        question["pages"] = [aliases.get(page, page) for page in pages]
-        problem = grade(question, replies[question["question"]])
-        records.append(
-            {
-                "question": question["question"],
-                "in_scope": question["in_scope"],
-                "problem": problem,
-                "reply": replies[question["question"]],
-            }
-        )
+        reply = replies[question["question"]]
+        problem = grade(question, reply)
+        records.append(question | {"problem": problem, "reply": reply})
         if problem:
             failures.append((question["question"], problem))
     saved.parent.mkdir(exist_ok=True)
     saved.write_text(json.dumps(records, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    print(f"{args.file.name}: {len(questions)} questions")
+    findable = [r for r in records if r["in_scope"] and r["expected"] and "error" not in r["reply"]]
+    print(f"\nSEARCH ({len(findable)} questions)")
+    for level in ("page", "section"):
+        ranks = [rank_of(r["reply"]["context"], r["expected"], level == "section") for r in findable]
+        counts = [sum(r is not None and r <= k for r in ranks) for k in DEPTHS]
+        tops = "  ".join(f"top {k}: {percent(n, len(ranks))}" for k, n in zip(DEPTHS, counts))
+        print(f"  right {level:8} {tops}")
+        if level == "section":
+            missed = [r["question"] for r, rank in zip(findable, ranks) if rank is None]
+            failures += [(question, "search missed the section") for question in missed]
 
     covered = [r for r in records if r["in_scope"]]
     uncovered = [r for r in records if not r["in_scope"]]

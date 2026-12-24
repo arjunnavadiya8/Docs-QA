@@ -44,15 +44,8 @@ If something doesn't work, check http://127.0.0.1:8000/health and `docker compos
 | `docker compose exec api python -m app.scrape --refresh` | Checks the site for changed pages. Run `app.index` afterwards |
 | `docker compose exec api python -m eval.run eval/test.jsonl` | Runs the evaluation |
 | `docker compose run --rm judge test` | Scores the saved answers with DeepEval (needs a Groq key) |
+| `docker compose run --rm --build test` | Runs the tests. They make no calls to Gemini or Groq |
 | `docker compose down` | Stops everything. Add `-v` to delete the index too |
-
-To run the tests, use Python 3.13. They make no calls to Gemini or Groq. On Windows, use `.venv\Scripts\python`.
-
-```
-python -m venv .venv
-.venv/bin/python -m pip install -r requirements-dev.txt
-.venv/bin/python -m pytest
-```
 
 ## API
 
@@ -75,8 +68,7 @@ python -m venv .venv
 }
 ```
 
-A refusal is a normal 200 reply with `"refused": true`, no sources and a reason: `unrelated`, `not_covered` or
-`blocked` (the model's safety filter).
+A refusal is a normal 200 reply with `"refused": true`, no sources and a reason: `unrelated` or `not_covered`.
 
 `POST /ask/stream` takes the same request and sends the answer in parts, one JSON object per line.
 
@@ -96,9 +88,10 @@ Errors look like `{"error": {"code": "...", "message": "..."}}`:
 |---|---|---|
 | Language, API | Python, FastAPI | Good scraping libraries, and input validation built in |
 | Scraping | httpx, BeautifulSoup | The pages are plain HTML, so no browser is needed |
+| Retrieval and answers | LangChain | Ready-made connections to the models and the database |
 | Embeddings | `gemini-embedding-2` | Nothing runs locally, and large code examples fit whole |
-| Database | Qdrant | One Docker command, and a simple HTTP API |
-| Answers | `gemini-3.5-flash-lite` | Free tier, fast, and accurate in our tests |
+| Database | Qdrant | Runs with one Docker command, and LangChain supports it |
+| Answer model | `gemini-3.5-flash-lite` | Free tier, fast, and accurate in our tests |
 | Backup model | `openai/gpt-oss-120b` on Groq | Takes over when Gemini is overloaded |
 | Web page | Streamlit | One short file that only calls the API |
 
@@ -132,10 +125,9 @@ with typos, comparisons and false assumptions.
 | Uncovered questions refused | 12/12 | 12/12 | 8/8 |
 
 An answer counts as right if it contains the key facts and cites an expected page. The one failure is "Recreate or
-RollingUpdate: which one causes downtime?", which was refused because the docs don't use the word downtime. These
-results are from just before streaming was added.
+RollingUpdate: which one causes downtime?", which was refused because the docs don't use the word downtime.
 
-DeepEval, with a separate model as judge, scored 18 of these answers: 0.99 for faithfulness (claims supported by the
+DeepEval, with a separate model as judge, scored 18 answers from an earlier version, before LangChain: 0.99 for faithfulness (claims supported by the
 retrieved text) and 0.94 for relevancy.
 
 The sets are small and were written with the docs at hand, so expect lower scores on new questions. Full answers are
@@ -150,7 +142,7 @@ required:
 
 - The answer checks cover numbers and code. A wrong statement in plain words can still get through.
 - The backup model refuses slightly less reliably than Gemini.
-- Gemini's free tier allows 1,000 embeddings a day. A full index uses 232 and each new question uses one. Groq
+- Gemini's free tier allows 1,000 embeddings a day. A full index uses 232 and each question uses one. Groq
   allows 100 requests a day per model.
 - Answers can be slow when the free services are overloaded.
 - The cleaner is written for the layout of kubernetes.io. Link addresses and diagrams are not kept.

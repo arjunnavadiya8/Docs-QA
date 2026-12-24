@@ -5,37 +5,38 @@ Long sections are split between blocks. Code is never split and stays with the
 text that introduces it, even if that makes a chunk larger than MAX_CHARS.
 """
 
+import json
 import uuid
 from itertools import groupby
 
+from langchain_core.documents import Document
+
+from app.config import settings
+
 MAX_CHARS = 1800
-NAMESPACE = uuid.UUID("6f1c1f0e-3a52-4c0e-9d0b-5a4d0f6f7a11")
 
 
-def chunk_page(page: dict) -> list[dict]:
-    chunks = []
-    seen: dict[str, int] = {}
+def chunk_page(page: dict) -> list[Document]:
+    chunks: dict[str, Document] = {}  # By ID, which drops exact repeats.
     sections = groupby(page["blocks"], key=lambda b: (b["heading_path"], b["anchor"]))
     for (path, anchor), blocks in sections:
+        heading = " > ".join([page["title"], *path])
+        metadata = {
+            "title": page["title"],
+            # Text above a page's first heading has no section name.
+            "section": " > ".join(path) or "Introduction",
+            "url": page["url"] + (f"#{anchor}" if anchor else ""),
+            "aliases": page.get("aliases", []),
+        }
         for text in _split_section(list(blocks)):
-            section = " > ".join(path)
-            # The ID depends on content, so unchanged chunks keep their ID.
-            key = "\n".join([page["url"], anchor, section, text])
-            seen[key] = seen.get(key, 0) + 1
-            chunks.append(
-                {
-                    "id": str(uuid.uuid5(NAMESPACE, f"{key}\n{seen[key]}")),
-                    "url": page["url"],
-                    "aliases": page.get("aliases", []),
-                    "source_url": page["url"] + (f"#{anchor}" if anchor else ""),
-                    "title": page["title"],
-                    "section": section,
-                    "last_modified": page["last_modified"],
-                    "position": len(chunks),
-                    "text": text,
-                }
-            )
-    return chunks
+            # The document format that gemini-embedding-2 expects.
+            content = f"title: {heading} | text: {text}"
+            # The ID depends on everything stored, so only real changes get a new ID.
+            model = f"{settings.embedding_model}/{settings.embedding_dimensions}"
+            key = json.dumps([model, content, metadata], sort_keys=True)
+            chunk_id = str(uuid.uuid5(uuid.NAMESPACE_URL, key))
+            chunks[chunk_id] = Document(id=chunk_id, page_content=content, metadata=metadata)
+    return list(chunks.values())
 
 
 def _split_section(blocks: list[dict]) -> list[str]:

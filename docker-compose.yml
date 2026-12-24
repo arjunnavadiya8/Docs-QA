@@ -17,6 +17,19 @@ services:
       API_URL: http://api:8000
     ports: ["127.0.0.1:8501:8501"]
     depends_on: [api]
+  test:  # docker compose run --rm --build test
+    profiles: ["test"]
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM python:3.13-slim
+        WORKDIR /srv
+        COPY requirements*.txt ./
+        COPY ui/requirements.txt ui/
+        RUN pip install --no-cache-dir -r requirements-dev.txt
+        COPY . .
+        CMD ["pytest", "-q", "-p", "no:cacheprovider"]
+    volumes: ["./data:/srv/data:ro"]
   judge:  # Optional DeepEval run: docker compose run --rm judge test
     profiles: ["judge"]
     build:

@@ -1,4 +1,4 @@
-from app.grounding import unsupported
+from app.rag import unsupported
 
 DOCS = "The field `maxSurge` defaults to 25%.\nspec:\n  replicas: 3\n  image: nginx:1.14.2"
 

@@ -1,7 +1,6 @@
 import json
 import logging
 from collections.abc import Iterator
-from functools import lru_cache
 from itertools import chain
 from typing import Annotated, Literal
 
@@ -10,12 +9,14 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, StringConstraints
 
-from app.answer import answer_question, stream_answer
+from langchain_qdrant import QdrantVectorStore
+from qdrant_client.http.exceptions import ApiException
+
 from app.config import settings
-from app.gemini import ModelError
-from app.store import Store, StoreError
+from app.rag import ModelError, NotIndexed, answer_question, get_store, stream_answer
 
 log = logging.getLogger(__name__)
+Store = Annotated[QdrantVectorStore, Depends(get_store)]
 app = FastAPI(title="Kubernetes docs Q&A")
 
 
@@ -32,12 +33,17 @@ class Source(BaseModel):
     url: str
 
 
+class Excerpt(Source):
+    text: str
+    aliases: list[str]
+
+
 class Answer(BaseModel):
     answer: str
     refused: bool
-    refusal_reason: Literal["unrelated", "not_covered", "blocked"] | None
+    refusal_reason: Literal["unrelated", "not_covered"] | None
     sources: list[Source]
-    context: list[str] | None = None
+    context: list[Excerpt] | None = None
     model: str | None  # Which language model decided; null if none was needed.
 
 
@@ -48,11 +54,6 @@ class ErrorDetail(BaseModel):
 
 class ErrorReply(BaseModel):
     error: ErrorDetail
-
-
-@lru_cache
-def get_store() -> Store:
-    return Store()
 
 
 def error(status: int, code: str, message: str) -> JSONResponse:
@@ -66,12 +67,13 @@ def invalid_input(request: Request, exc: RequestValidationError) -> JSONResponse
     return error(422, "invalid_input", f"{where}: {first['msg']}" if where else first["msg"])
 
 
-def describe(exc: StoreError | ModelError) -> tuple[int, str, str]:
+def describe(exc: Exception) -> tuple[int, str, str]:
     """Status, code and a message that is safe to show. Details go to the log only."""
     log.error("%s: %s", type(exc).__name__, exc)
-    if isinstance(exc, StoreError):
-        if exc.kind == "not_indexed":
-            return 503, "not_indexed", "The documentation has not been indexed yet."
+    # Qdrant replies 404 when the collection does not exist.
+    if isinstance(exc, NotIndexed) or getattr(exc, "status_code", None) == 404:
+        return 503, "not_indexed", "The documentation has not been indexed yet."
+    if isinstance(exc, ApiException):
         return 503, "database_unavailable", "The search database is unavailable."
     if exc.kind == "timeout":
         return 504, "llm_timeout", "The language model took too long. Please try again."
@@ -80,9 +82,10 @@ def describe(exc: StoreError | ModelError) -> tuple[int, str, str]:
     return 502, "llm_error", "The language model service failed."
 
 
-@app.exception_handler(StoreError)
+@app.exception_handler(NotIndexed)
+@app.exception_handler(ApiException)
 @app.exception_handler(ModelError)
-def dependency_failed(request: Request, exc: StoreError | ModelError) -> JSONResponse:
+def dependency_failed(request: Request, exc: Exception) -> JSONResponse:
     return error(*describe(exc))
 
 
@@ -96,7 +99,7 @@ def unexpected(request: Request, exc: Exception) -> JSONResponse:
     response_model=Answer,
     responses={code: {"model": ErrorReply} for code in (422, 502, 503, 504)},
 )
-def ask(body: Question, store: Annotated[Store, Depends(get_store)]) -> dict:
+def ask(body: Question, store: Store) -> dict:
     """Answer from the documentation. Refusals are normal replies with `refused: true`."""
     reply = answer_question(body.question, store)
     if not body.include_context:
@@ -105,7 +108,7 @@ def ask(body: Question, store: Annotated[Store, Depends(get_store)]) -> dict:
 
 
 @app.post("/ask/stream", responses={code: {"model": ErrorReply} for code in (422, 502, 503, 504)})
-def ask_stream(body: Question, store: Annotated[Store, Depends(get_store)]) -> StreamingResponse:
+def ask_stream(body: Question, store: Store) -> StreamingResponse:
     """Like /ask, but sends the answer in parts, as one JSON object per line.
 
     `text` adds to the answer, `restart` discards the text so far, `done` is the full reply as /ask
@@ -120,7 +123,7 @@ def ask_stream(body: Question, store: Annotated[Store, Depends(get_store)]) -> S
                 if event["type"] == "done" and not body.include_context:
                     event["context"] = None
                 yield json.dumps(event, ensure_ascii=False) + "\n"
-        except (StoreError, ModelError) as exc:
+        except (ApiException, ModelError) as exc:
             _, code, message = describe(exc)
             yield json.dumps({"type": "error", "code": code, "message": message}) + "\n"
 
@@ -128,14 +131,15 @@ def ask_stream(body: Question, store: Annotated[Store, Depends(get_store)]) -> S
 
 
 @app.get("/health")
-def health(store: Annotated[Store, Depends(get_store)]) -> JSONResponse:
+def health(store: Store) -> JSONResponse:
     """200 when the service can answer questions, 503 when something is missing."""
     chunks = 0
     try:
-        chunks = store.count()
-        database = "ok" if chunks else "empty"
-    except StoreError as exc:
-        database = "not_indexed" if exc.kind == "not_indexed" else "unreachable"
+        if store.client.collection_exists(store.collection_name):
+            chunks = store.client.count(store.collection_name).count
+        database = "ok" if chunks else "not_indexed"
+    except ApiException:
+        database = "unreachable"
     has_key = bool(settings.gemini_api_key.get_secret_value())
     healthy = database == "ok" and has_key
     return JSONResponse(

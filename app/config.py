@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     llm_start_seconds: float = 6  # How long the first model may take to start answering.
     qdrant_url: str = "http://127.0.0.1:6333"
     qdrant_api_key: SecretStr = SecretStr("")  # Only needed for Qdrant Cloud.
-    collection: str = "k8s_docs"
+    collection: str = "kubernetes_docs"
     min_similarity: float = 0.60
     context_chunks: int = 6
 

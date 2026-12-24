@@ -1,6 +1,11 @@
 beautifulsoup4==4.15.0
 fastapi==0.168.4
 httpx==0.29.0
+langchain-core==1.9.6
+langchain-google-genai==4.6.1
+langchain-groq==1.2.1
+langchain-qdrant==1.2.0
 lxml==6.2.1
 pydantic-settings==2.16.4
+qdrant-client==1.15.1
 uvicorn==0.58.0

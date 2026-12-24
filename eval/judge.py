@@ -87,7 +87,7 @@ def judge(record: dict, model: GroqJudge) -> dict:
     case = LLMTestCase(
         input=record["question"],
         actual_output=record["reply"]["answer"],
-        retrieval_context=record["reply"]["context"],
+        retrieval_context=[chunk["text"] for chunk in record["reply"]["context"]],
     )
     scores = {"question": record["question"], "answer": record["reply"]["answer"]}
     for name, metric in (
