@@ -157,6 +157,17 @@ Pass a JSON Lines file to `eval.run`. Only the first two fields are required:
 - Answers can be slow when the free services are overloaded.
 - The cleaner is written for the layout of kubernetes.io. Link addresses and diagrams are not kept.
 
+## What broke
+
+| Problem | Fix |
+|---|---|
+| The first Gemini model was often overloaded | Switched to Flash-Lite and added Groq as backup |
+| Answers sometimes changed a number (60 instead of 600) or contained invented YAML | Numbers and code words are now checked against the retrieved text |
+| Some answers were cut off in the middle of a code example | Unfinished replies are rejected and the next model is tried |
+| Google rejected the 6-second limit for starting an answer, as LangChain also sent it to the server | The server gets a longer limit, and the 6 seconds apply only in the client |
+| LangChain's embedding calls had no working timeout and could hang | A timeout is set on each request |
+| Repeated evaluations used up Gemini's daily embedding quota | The evaluation now takes its search results from the API's replies, so each question is embedded once |
+
 ## Future improvements
 
 - Check plain-language claims before showing an answer.
